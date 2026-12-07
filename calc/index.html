@@ -1,0 +1,1861 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>fx-570ES PLUS 계산기</title>
+<meta name="description" content="카시오 fx-570ES PLUS 공학용 계산기 웹 버전 — 복소수·극좌표·삼각함수·분수">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="fx-570ES PLUS">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{
+    --sat:env(safe-area-inset-top,0px);
+    --sab:env(safe-area-inset-bottom,0px);
+    --bg:#F2F2F7;
+    --card:#FFFFFF;
+    --lcd:#DCE5CF;
+    --ink:#0A0A0A;
+    --ink2:#1C1C1E;
+    --muted:#8E8E93;
+    --line:#E4E4EA;
+    --lcdEdge:#6B7280;
+    --charcoal:#2C2C2E;
+    --frame:#3A3A3C;
+    --syskey:#E5E7EB;
+    --blue:#007AFF;
+    --blueDeep:#0057D9;
+    --orange:#FF9500;
+    --red:#FF3B30;
+    --shift:#C2410C;
+    --alpha:#DC2626;
+    --base:#0369A1;
+    --sys-lab:#111827;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);
+    font-family:-apple-system,"SF Pro Text","Helvetica Neue",Helvetica,"Liberation Sans",Arial,sans-serif;
+    /* iOS가 글자를 임의로 부풀리면 줄 높이가 커져 마지막 줄이 화면 밖으로 밀린다 → 배율 고정 */
+    -webkit-text-size-adjust:100%;text-size-adjust:100%;
+    -webkit-user-select:none;user-select:none;touch-action:manipulation}
+  /* 애플 화이트 통합 바탕 — 상태바 아래부터 홈 인디케이터 끝까지 한 면으로 채운다 */
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    padding:calc(var(--sat,0px) + 4px) 0 calc(var(--sab,0px) + 4px);
+    background:#E6E8EE;overflow:hidden}
+  /* 아이패드·교재 패널에서는 떠 있는 카드 한 장, 아이폰에서는 화면과 한 몸 */
+  #device{width:393px;height:var(--devH);flex:none;padding:5px;border-radius:26px;
+    border:4px solid var(--frame);overflow:hidden;
+    --devH:748px;
+    --labH:20px;--labFs:14px;--labLs:-.85px;--xsFs:12px;--hlFs:14px;
+    --keysGap:4px;--rowGap:6px;--n5Gap:6px;
+    --fsFn:17px;--fsNum:25px;--fsOrange:17px;--fsSys:14px;--fsFg:15.5px;--fsSm:14px;
+    --padMax:92px;--keyR:13px;
+    background:var(--bg);
+    box-shadow:0 20px 48px rgba(16,24,40,.14),0 2px 8px rgba(16,24,40,.06),inset 0 0 0 1px rgba(255,255,255,.06);
+    transform-origin:center center}
+  /* 깔끔한 밝은 단색 바탕 — 글자 대비 극대화
+     세로 배치를 그리드로 고정한다: 1행 = 헤더(내용 높이), 2행 = 키패드(남은 높이 전부).
+     키패드 행은 minmax(0,1fr)이라 글꼴 줄높이가 커져도 절대 아래로 넘치지 않는다. */
+  #calc{width:100%;height:100%;border-radius:22px;padding:4px 12px 8px;display:grid;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+    background:var(--bg);
+    position:relative;overflow:hidden}
+  #head{display:block;min-height:0}
+
+  /* ---------- 아이폰 세로(단독 앱·브라우저) ----------
+     케이스 없이 화면 전체를 한 면으로 채운다: 위는 상태바 바로 아래,
+     아래는 홈 인디케이터 영역까지 이어지되 마지막 키 줄은 홈 바 위로 띄운다. */
+  /* 아이폰 세로에서는 본체를 화면 바닥(뷰포트 끝)까지 그대로 내려 붙인다.
+     아래쪽 가로 테두리 선은 지우되, 하단 모서리는 폰 화면의 물리적 코너 곡률(약 55px)에
+     맞춰 크게 굴린다 — 양옆 4px 세로 테두리가 화면 맨 아래까지 내려가며 폰의 둥근 모서리를
+     따라 안쪽으로 감기듯 사라져 화면과 한 몸처럼 자연스럽게 이어진다. */
+  html.tall #stage{align-items:stretch;padding:calc(var(--sat,0px) + 2px) 0 0;background:var(--bg)}
+  html.tall #device{--devH:auto;width:393px;margin:0 auto;padding:0;border-radius:26px;box-shadow:none;
+    display:flex;flex-direction:column;min-height:0;
+    border-bottom:none;border-bottom-left-radius:55px;border-bottom-right-radius:55px}
+  html:not(.tall) #calc{padding-left:8px;padding-right:8px}
+  /* 무대가 남긴 높이를 본체가 그대로 받는다(늘어남) → 상태바·홈바 여백이 늦게 잡혀도
+     JS가 잰 px 높이 때문에 아래로 밀려 잘리는 일이 없다. */
+  html.tall #calc{height:auto;flex:1 1 auto;min-height:0;
+    border-bottom-left-radius:52px;border-bottom-right-radius:52px;
+    /* 마지막 키 줄은 홈 인디케이터 바로 위 28px(홈바가 없는 뷰포트에서는 24px)에 둔다 */
+    padding:4px 12px max(24px, calc(var(--sab,0px) - 6px))}
+
+  /* ---------- header ---------- */
+  header{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px;position:relative;z-index:1}
+  .brand{font-family:-apple-system,"SF Pro Text","Helvetica Neue",Helvetica,"Liberation Sans",Arial,sans-serif;
+    font-weight:800;font-size:12px;letter-spacing:2.6px;color:var(--ink2)}
+  .model{font-weight:650;font-size:11.5px;color:var(--muted);letter-spacing:.1px}
+  .displayname{text-align:center;font-weight:700;font-size:9px;letter-spacing:2px;color:#AEAEB2;margin:1px 0 0;position:relative;z-index:1}
+
+  /* ---------- LCD ---------- */
+  #lcdWrap{margin-top:6px;padding:0;border-radius:18px;position:relative;z-index:1}
+  #lcd{position:relative;height:96px;border-radius:18px;padding:6px 14px 6px;display:flex;flex-direction:column;
+    color:var(--ink);background:var(--lcd);
+    /* 액정 경계: 바탕(#F2F2F7)과 초록 액정 사이를 얇게 끊어 주는 1.5px 선 + 은은한 안쪽 그림자 */
+    box-shadow:0 1px 2px rgba(16,24,40,.07),inset 0 1px 3px rgba(0,0,0,.08),inset 0 0 0 1.5px var(--lcdEdge);
+    font-family:"SF Mono",SFMono-Regular,ui-monospace,Menlo,Consolas,"Liberation Mono",monospace;
+    font-variant-numeric:tabular-nums;overflow:hidden}
+  #lcd > *{position:relative;z-index:1}
+  #ind{display:flex;justify-content:space-between;align-items:center;min-height:10px;font-size:7.5px;font-weight:700;
+    letter-spacing:.6px;line-height:1;color:#9A9AA0;font-family:-apple-system,"SF Pro Text","Helvetica Neue",Helvetica,"Liberation Sans",Arial,sans-serif}
+  #ind .grp{display:flex;gap:7px;align-items:center}
+  #ind .grp:last-child{gap:6px}
+  #ind span{opacity:0;transition:opacity .06s}
+  #ind span.on{opacity:1}
+  #ind span.h{font-size:8px}
+  #exprBox{flex:1;display:flex;align-items:flex-start;padding-top:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;padding-bottom:1px}
+  #exprBox::-webkit-scrollbar{display:none}
+  #expr{display:inline-flex;align-items:flex-end;vertical-align:top;white-space:nowrap;font-size:20px;line-height:1.2;letter-spacing:.2px;min-height:22px;padding-right:2px;color:var(--ink2)}
+  .tok{white-space:pre}
+  .cur{display:inline-block;width:2px;height:18px;background:var(--blue);margin:0 .6px;transform:translateY(3px);animation:blink 1.05s steps(1,end) infinite;border-radius:1px}
+  @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:1}} /* solid like the real cursor */
+  #result{height:34px;min-height:34px;display:flex;align-items:center;justify-content:flex-end;text-align:right;font-size:29px;line-height:33px;letter-spacing:0;white-space:nowrap;overflow:hidden;font-weight:600;color:var(--ink)}
+  #result.small{font-size:21px;line-height:33px}
+  #result.tiny{font-size:17px;line-height:33px}
+  #result.err{font-size:19px}
+  #result .fr{display:inline-flex;flex-direction:column;align-items:center;margin:0 1px;font-size:.56em;line-height:1.02}
+  #result .fr .frn{border-bottom:1.6px solid currentColor;padding:0 2px 1px}
+  #result .fr .frd{padding:1px 2px 0}
+  .fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 1px;line-height:1.0;font-size:.66em;transform:translateY(-.16em)}
+  .fr .frn{border-bottom:1.5px solid currentColor;padding:0 2px 1px;min-width:7px;min-height:9px;text-align:center}
+  .fr .frd{padding:1px 2px 0;min-width:7px;min-height:9px;text-align:center}
+  sup{font-size:.6em;line-height:0;vertical-align:baseline;position:relative;top:-.42em;margin-left:.02em}
+  .box{display:inline-block;width:.72em;height:.72em;border:1.4px solid currentColor;border-radius:2px;vertical-align:-.02em;margin-left:.05em}
+  .box.empty{border-color:rgba(10,10,10,.35)}
+  /* ---------- 자연표기 편집 블록 (지수·루트) ---------- */
+  sup.supx{display:inline-block;font-size:.62em;line-height:1;position:relative;top:-.52em;margin-left:.03em;min-width:.3em;min-height:1em;vertical-align:baseline}
+  sup.supx .sbox{display:inline-block;width:.68em;height:.68em;border:1.4px solid currentColor;border-radius:2px;vertical-align:-.06em;opacity:.92}
+  .rad{display:inline-flex;align-items:flex-end;vertical-align:baseline;margin-left:.02em}
+  .rad .rs{display:flex;align-items:flex-end;font-size:.95em;line-height:1;padding-bottom:.04em}
+  .rad .rb{display:inline-flex;align-items:flex-end;border-top:1.5px solid currentColor;padding:.02em 2px 0 1px;min-height:1.02em;min-width:.42em}
+  .rad.rx .rxi{display:inline-flex;align-items:flex-end;font-size:.5em;line-height:1;position:relative;top:-.62em;padding-right:.02em;min-width:.42em}
+  .cur.cursm{height:12px;transform:translateY(1px);width:1.6px}
+  #menu{position:absolute;left:10px;right:10px;top:10px;bottom:8px;display:none;flex-direction:column;justify-content:center;gap:1px;font-size:12px;line-height:1.45;color:var(--ink2)}
+  #menu.show{display:flex}
+  #menu .mrow{display:flex;justify-content:space-between;padding:0 4px}
+  #menu .mrow span{flex:1}
+  #menu .confirm{font-size:12px;text-align:center;line-height:1.6}
+  #menu .prompt{font-size:12.5px;text-align:center}
+  #lcd.poweroff > *{visibility:hidden}
+
+  /* ---------- keypad ---------- */
+  /* 9줄을 남은 높이에 똑같이 나눠 넣는다 — 각 줄은 minmax(0,1fr)이라
+     내용(라벨·키)이 커져도 줄 높이를 밀어내지 못한다. */
+  #keys{grid-row:2;display:grid;grid-template-rows:repeat(9,minmax(0,1fr));gap:var(--keysGap);
+    margin-top:6px;min-height:0;overflow:hidden;position:relative;z-index:1}
+  .row{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--rowGap);min-height:0;align-content:stretch}
+  .row.n5{grid-template-columns:repeat(5,1fr);gap:var(--n5Gap)}
+  .cell{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .cell.empty{visibility:hidden}
+  /* 버튼 위 보조 라벨 — 밝은 단색 바탕에서 가장 크고 또렷하게 */
+  .lab{height:var(--labH);line-height:var(--labH);font-size:var(--labFs);font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;
+    letter-spacing:var(--labLs);color:var(--shift);padding:0;position:relative;z-index:2}
+  .lab span+span{margin-left:3px}
+  .lab .s{color:var(--shift)}
+  .lab .r{color:var(--alpha)}
+  .lab .n{color:var(--base)}
+  .lab .k{color:var(--sys-lab)}
+  .lab .xs{font-size:var(--xsFs);letter-spacing:calc(var(--labLs) - .2px)}
+  .lab .hl{font-size:var(--hlFs);letter-spacing:calc(var(--labLs) - .25px)}
+  .lab sup{font-size:.72em;line-height:0;vertical-align:baseline;position:relative;top:-.34em;font-weight:800;margin-left:0}
+  .lab .xs sup{font-size:.78em}
+  /* 키: 3D 베벨 없이 납작한 애플식 버튼 — 눌리면 살짝 줄어드는 피드백 */
+  .key{flex:1 1 0;border:0;border-radius:var(--keyR);background:var(--charcoal);color:#FFFFFF;
+    font-family:inherit;font-size:var(--fsFn);font-weight:600;letter-spacing:0;display:flex;align-items:center;justify-content:center;
+    padding:0 2px;min-width:0;min-height:0;position:relative;
+    box-shadow:0 1px 2px rgba(16,24,40,.16);transition:transform .07s ease,filter .07s ease,background-color .12s ease}
+  .key:active,.key.press{transform:scale(.965);filter:brightness(.9)}
+  .key.num{background:var(--card);color:var(--ink);font-size:var(--fsNum);font-weight:500;
+    box-shadow:0 1px 2px rgba(16,24,40,.13),inset 0 0 0 1px rgba(15,23,42,.045)}
+  .key.num:active,.key.num.press{background:#ECECF1;filter:none;transform:scale(.965)}
+  .key.orange{background:var(--orange);color:#FFFFFF;font-size:var(--fsOrange);font-weight:600;letter-spacing:.2px;
+    box-shadow:0 1px 2px rgba(214,120,0,.28)}
+  .key.orange[data-k="DEL"]{color:#fff}
+  .key.orange[data-k="AC"]{background:var(--red);box-shadow:0 1px 2px rgba(214,40,30,.28)}
+  .key.sys{background:var(--syskey);color:var(--sys-lab);font-size:var(--fsSys);font-weight:650;letter-spacing:.2px;
+    box-shadow:0 1px 2px rgba(16,24,40,.08)}
+  /* 사칙연산은 애플 블루, '='는 한 단계 진한 블루로 가장 눈에 띄게 */
+  .key[data-k="mul"],.key[data-k="div"],.key[data-k="add"],.key[data-k="sub"]{background:var(--blue);color:#fff;
+    font-size:var(--fsNum);font-weight:500;box-shadow:0 1px 2px rgba(0,90,200,.28)}
+  .key[data-k="mul"]:active,.key[data-k="mul"].press,.key[data-k="div"]:active,.key[data-k="div"].press,
+  .key[data-k="add"]:active,.key[data-k="add"].press,.key[data-k="sub"]:active,.key[data-k="sub"].press{background:#0067DA;filter:none}
+  .key[data-k="EQ"]{background:var(--blueDeep);color:#fff;font-size:var(--fsNum);font-weight:600;
+    box-shadow:0 1px 3px rgba(0,70,180,.34)}
+  .key[data-k="EQ"]:active,.key[data-k="EQ"].press{background:#004AB8;filter:none}
+  .key .sm{font-size:var(--fsSm);letter-spacing:0}
+  .key sup{font-size:.62em;top:-.5em;font-weight:600}
+  .key .fx{font-style:italic;font-weight:600}
+  .key .inv{font-size:var(--fsSm)}
+  .fg{display:flex;flex-direction:column;line-height:.62;font-size:var(--fsFg);align-items:center}
+  .fg .fn{border-bottom:1.6px solid currentColor;padding:0 4px 1px}
+  .fg .fd{padding-top:1px}
+
+  /* REPLAY 방향 패드 — 흰 원형 컨트롤 */
+  .dpadCell{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;grid-column:span 2}
+  .pad{height:100%;aspect-ratio:1/1;max-width:var(--padMax);border-radius:50%;position:relative;display:grid;
+    grid-template-columns:1fr 1.45fr 1fr;grid-template-rows:1fr 1.3fr 1fr;
+    background:var(--card);box-shadow:0 1px 2px rgba(16,24,40,.13),inset 0 0 0 1px var(--line)}
+  .pad .rl{grid-area:2/2/3/3;display:flex;align-items:center;justify-content:center;font-size:7px;letter-spacing:.1px;color:#8E8E93;font-weight:700;white-space:nowrap}
+  .pad button{background:none;border:0;color:var(--ink2);font-size:11px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .pad button:active{filter:brightness(.6)}
+  .pad .u{grid-area:1/2/2/3}.pad .d{grid-area:3/2/4/3}.pad .l{grid-area:2/1/3/2}.pad .r{grid-area:2/3/3/4}
+  .pad .arrow{font-size:11px;transform:scaleY(.88)}
+</style>
+<script>/* Iphone 세로(단독 앱·브라우저) 판단을 첫 페인트 전에 적용해 화면이 튀지 않게 한다 */
+try{ if(window.self===window.top && (window.innerWidth||0)<700){ document.documentElement.classList.add('tall'); } }catch(e){}
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="device">
+    <div id="calc">
+      <div id="head">
+      <header>
+        <div class="brand">CASIO</div>
+        <div class="model">fx-570ES PLUS</div>
+      </header>
+      <div class="displayname">NATURAL-V.P.A.M.</div>
+
+      <div id="lcdWrap">
+        <div id="lcd">
+          <div id="ind">
+            <div class="grp">
+              <span id="indS">S</span><span id="indA">A</span><span id="indM">M</span>
+              <span id="indSto">STO</span><span id="indRcl">RCL</span>
+            </div>
+            <div class="grp">
+              <span id="indHyp">hyp</span>
+              <span id="indCMPLX">CMPLX</span>
+              <span id="indMath">Math</span>
+              <span id="indAng">D</span>
+              <span id="indUp" class="h">▲</span><span id="indDown" class="h">▼</span>
+            </div>
+          </div>
+          <div id="exprBox"><div id="expr"></div></div>
+          <div id="result"></div>
+          <div id="menu"></div>
+        </div>
+      </div>
+      </div>
+
+      <div id="keys"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   fx-570ES web replica — value math + expression engine
+   ========================================================= */
+
+var S = {
+  mode:'COMP', angle:'D', io:'Math', fracFmt:'d/c', cmplxFmt:'a+bi',
+  fix:null, sci:null, norm:1,
+  tokens:[], cursor:0, done:false, error:null,
+  R:null, ans:{re:0,im:0,ex:[0n,1n]},
+  history:[], histIdx:0, vars:{}, M:{re:0,im:0,ex:[0n,1n]}, hasM:false,
+  shift:false, alpha:false, hyp:false, pending:null, power:true,
+  menu:null, flashText:null, insMode:false
+};
+
+var flashTimer=null;
+
+/* ---------------- helpers ---------------- */
+function $(s){return document.querySelector(s);}
+function el(tag, cls, html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function gcd(a,b){a=a<0n?-a:a;b=b<0n?-b:b;while(b){var t=a%b;a=b;b=t;}return a;}
+var EXLIMIT=1000000000000000n;
+function exNorm(n,d){
+  if(d===0n) return null;
+  if(d<0n){n=-n;d=-d;}
+  var g=gcd(n,d); if(g>1n){n/=g;d/=g;}
+  if(n>EXLIMIT||n<-EXLIMIT||d>EXLIMIT) return null;
+  return [n,d];
+}
+function V(re,im,ex){return {re:re, im:im||0, ex:ex||null};}
+function zeroV(){return {re:0,im:0,ex:[0n,1n]};}
+function oneV(){return {re:1,im:0,ex:[1n,1n]};}
+
+function mathError(msg){var e=new Error(msg||'Math ERROR'); e.calc=true; e.msg=msg||'Math ERROR'; throw e;}
+function syntaxError(){mathError('Syntax ERROR');}
+
+function numVal(s){
+  var x=parseFloat(s);
+  var ex=null;
+  if(/^\d+(\.\d+)?$/.test(s)){
+    var parts=s.split('.'), ip=parts[0], fp=parts[1]||'';
+    ex=exNorm(BigInt(ip+fp), 10n**BigInt(fp.length));
+  }
+  return V(x,0,ex);
+}
+
+function add(a,b){
+  var ex=null;
+  if(a.ex&&b.ex) ex=exNorm(a.ex[0]*b.ex[1]+b.ex[0]*a.ex[1], a.ex[1]*b.ex[1]);
+  return V(a.re+b.re, a.im+b.im, ex);
+}
+function sub(a,b){
+  var ex=null;
+  if(a.ex&&b.ex) ex=exNorm(a.ex[0]*b.ex[1]-b.ex[0]*a.ex[1], a.ex[1]*b.ex[1]);
+  return V(a.re-b.re, a.im-b.im, ex);
+}
+function mul(a,b){
+  var ex=null;
+  if(a.ex&&b.ex) ex=exNorm(a.ex[0]*b.ex[0], a.ex[1]*b.ex[1]);
+  var re=a.re*b.re - a.im*b.im;
+  var im=a.re*b.im + a.im*b.re;
+  return V(re,im,ex);
+}
+function div(a,b){
+  if(b.re===0&&b.im===0) mathError('Math ERROR');
+  var ex=null;
+  if(a.ex&&b.ex&&b.ex[0]!==0n) ex=exNorm(a.ex[0]*b.ex[1], a.ex[1]*b.ex[0]);
+  var den=b.re*b.re+b.im*b.im;
+  var re=(a.re*b.re+a.im*b.im)/den;
+  var im=(a.im*b.re-a.re*b.im)/den;
+  return V(re,im,ex);
+}
+function neg(a){return V(-a.re,-a.im, a.ex?[-a.ex[0],a.ex[1]]:null);}
+function isReal(a){return Math.abs(a.im) < 1e-14*Math.max(1,Math.abs(a.re));}
+
+function angIn(x){
+  if(S.angle==='D') return x*Math.PI/180;
+  if(S.angle==='G') return x*Math.PI/200;
+  return x;
+}
+function angOut(r){
+  if(S.angle==='D') return r*180/Math.PI;
+  if(S.angle==='G') return r*200/Math.PI;
+  return r;
+}
+function snap(x){return Math.abs(x)<1e-13?0:x;}
+
+function bigSqrt(n){
+  if(n<0n) return null;
+  if(n>BigInt(Number.MAX_SAFE_INTEGER)) return null;
+  var s=Math.sqrt(Number(n));
+  if(Number.isInteger(s)&&BigInt(s)*BigInt(s)===n) return BigInt(s);
+  return null;
+}
+function sqrtV(a){
+  if(isReal(a)){
+    var x=a.re;
+    if(a.ex){
+      var sn=bigSqrt(a.ex[0]<0n?-a.ex[0]:a.ex[0]);
+      var sd=bigSqrt(a.ex[1]);
+      if(a.ex[0]>=0n && sn!==null && sd!==null) return V(Math.sqrt(x),0,exNorm(sn,sd));
+    }
+    if(x<0){
+      if(S.mode!=='CMPLX') mathError('Math ERROR');
+      return V(0,Math.sqrt(-x),null);
+    }
+    return V(Math.sqrt(x),0,null);
+  }
+  if(S.mode!=='CMPLX') mathError('Math ERROR');
+  var r=Math.hypot(a.re,a.im), th=Math.atan2(a.im,a.re);
+  var sr=Math.sqrt(r);
+  return V(sr*Math.cos(th/2), sr*Math.sin(th/2), null);
+}
+function cexp(z){
+  var r=Math.exp(z.re);
+  return V(r*Math.cos(z.im), r*Math.sin(z.im), null);
+}
+function clog(z){
+  var r=Math.hypot(z.re,z.im);
+  if(r===0) mathError('Math ERROR');
+  return V(Math.log(r), Math.atan2(z.im,z.re), null);
+}
+function powV(a,b){
+  if(b.im===0&&Number.isInteger(b.re)&&Math.abs(b.re)<=10000){
+    var n=b.re, r=oneV(), k;
+    if(n>=0){ for(k=0;k<n;k++) r=mul(r,a); return r; }
+    for(k=0;k<-n;k++) r=mul(r,a);
+    return div(oneV(),r);
+  }
+  if(a.re===0&&a.im===0) mathError('Math ERROR');
+  if(isReal(a)&&a.re<0&&S.mode!=='CMPLX') mathError('Math ERROR');
+  return cexp(mul(b,clog(a)));
+}
+function factV(a){
+  if(!isReal(a)) mathError('Math ERROR');
+  var n=a.re;
+  if(!Number.isInteger(n)||n<0||n>170) mathError('Math ERROR');
+  var r=1;
+  for(var k=2;k<=n;k++) r*=k;
+  var ex=(n<=20)?[BigInt(r),1n]:null;
+  return V(r,0,ex);
+}
+function nprV(n,r){
+  if(!isReal(n)||!isReal(r)) mathError('Math ERROR');
+  var N=n.re, R=r.re;
+  if(!Number.isInteger(N)||!Number.isInteger(R)||N<0||R<0||R>N) mathError('Math ERROR');
+  var v=1;
+  for(var k=0;k<R;k++) v*= (N-k);
+  return V(v,0, Number.isInteger(v)&&v<=Number.MAX_SAFE_INTEGER?[BigInt(v),1n]:null);
+}
+function ncrV(n,r){
+  if(!isReal(n)||!isReal(r)) mathError('Math ERROR');
+  var N=n.re, R=r.re;
+  if(!Number.isInteger(N)||!Number.isInteger(R)||N<0||R<0||R>N) mathError('Math ERROR');
+  if(R>N-R) R=N-R;
+  var v=1;
+  for(var k=1;k<=R;k++){ v=v*(N-R+k)/k; }
+  return V(Math.round(v),0, Number.isInteger(Math.round(v))?[BigInt(Math.round(v)),1n]:null);
+}
+function absV(a){
+  var m=Math.hypot(a.re,a.im);
+  var ex=null;
+  if(a.ex&&a.im===0) ex=exNorm(a.ex[0]<0n?-a.ex[0]:a.ex[0], a.ex[1]);
+  return V(m,0,ex);
+}
+
+/* ---------------- parser ---------------- */
+function startsAtom(t){
+  if(!t) return false;
+  return t.k==='num'||t.k==='const'||t.k==='var'||t.k==='lp'||t.k==='fn'||t.k==='fracOpen'||t.k==='radOpen'||t.k==='rootxOpen'||t.k==='neg';
+}
+
+function evaluate(tokens){
+  var i=0;
+  function peek(){return tokens[i];}
+  function expr(){
+    var v=term();
+    while(1){
+      var t=peek();
+      if(t&&t.k==='op'&&(t.s==='+'||t.s==='−')){
+        i++;
+        var r=term();
+        v = t.s==='+'?add(v,r):sub(v,r);
+        continue;
+      }
+      break;
+    }
+    return v;
+  }
+  function term(){
+    var v=unary();
+    while(1){
+      var t=peek();
+      if(!t) break;
+      if(t.k==='op'&&(t.s==='×'||t.s==='÷')){
+        i++;
+        var r=unary();
+        v = t.s==='×'?mul(v,r):div(v,r);
+        continue;
+      }
+      if(t.k==='angle'){ i++; v=polarV(v,unary()); continue; }
+      if(t.k==='e10'){
+        i++;
+        var dg=t.digits;
+        if(!/^-?\d{1,3}$/.test(dg)) syntaxError();
+        v=mul(v,V(Math.pow(10,parseInt(dg,10)),0,null));
+        continue;
+      }
+      if(t.k==='npr'){ i++; v=nprV(v,unary()); continue; }
+      if(t.k==='ncr'){ i++; v=ncrV(v,unary()); continue; }
+      if(startsAtom(t)){ v=mul(v,unary()); continue; }
+      break;
+    }
+    return v;
+  }
+  function unary(){
+    var t=peek();
+    if(t&&(t.k==='neg'||(t.k==='op'&&t.s==='−'))){ i++; return neg(unary()); }
+    if(t&&t.k==='op'&&t.s==='+'){ i++; return unary(); }
+    return power();
+  }
+  function power(){
+    var base=postfix();
+    if(peek()&&peek().k==='supOpen'){
+      i++;
+      var exv=expr();
+      while(peek()&&peek().k==='rp') i++;
+      if(peek()&&peek().k==='supClose') i++;
+      return powV(base,exv);
+    }
+    if(peek()&&peek().k==='op'&&peek().s==='^'){ i++; return powV(base,unary()); }
+    return base;
+  }
+  function postfix(){
+    var v=atom();
+    while(peek()&&peek().k==='post'){
+      var s=tokens[i++].s;
+      if(s==='²') v=powV(v, V(2,0,[2n,1n]));
+      else if(s==='³') v=powV(v, V(3,0,[3n,1n]));
+      else if(s==='⁻¹') v=div(oneV(),v);
+      else if(s==='!') v=factV(v);
+      else if(s==='%') v=div(v,V(100,0,[100n,1n]));
+      else if(s==='°') v=v;
+    }
+    return v;
+  }
+  function args2(first){
+    var a=[first];
+    if(peek()&&peek().k==='comma'){ i++; a.push(expr()); }
+    return a;
+  }
+  function atom(){
+    var t=peek();
+    if(!t) syntaxError();
+    if(t.k==='num'){ i++; return numVal(t.s); }
+    if(t.k==='const'){
+      i++;
+      if(t.s==='π') return V(Math.PI,0,null);
+      if(t.s==='e') return V(Math.E,0,null);
+      if(t.s==='Ans') return {re:S.ans.re, im:S.ans.im, ex:S.ans.ex?[S.ans.ex[0],S.ans.ex[1]]:null};
+      if(t.s==='i'){
+        if(S.mode!=='CMPLX') mathError('Math ERROR');
+        return V(0,1,null);
+      }
+    }
+    if(t.k==='var'){
+      i++;
+      var v=S.vars[t.s];
+      return v?{re:v.re,im:v.im,ex:v.ex?[v.ex[0],v.ex[1]]:null}:zeroV();
+    }
+    if(t.k==='lp'){
+      i++;
+      var v1=expr();
+      if(peek()&&peek().k==='rp') i++;
+      return v1;
+    }
+    if(t.k==='fn'){
+      i++;
+      var f=t.s;
+      var a1=expr();
+      var arr=args2(a1);
+      if(peek()&&peek().k==='rp') i++;
+      return applyFn(f, arr);
+    }
+    if(t.k==='fracOpen'){
+      i++;
+      var fn1=expr();
+      if(peek()&&peek().k==='fracSep') i++;
+      var fd1=expr();
+      while(peek()&&peek().k==='rp') i++;
+      if(peek()&&peek().k==='fracClose') i++;
+      return div(fn1,fd1);
+    }
+    if(t.k==='radOpen'){
+      i++;
+      var rv=expr();
+      while(peek()&&peek().k==='rp') i++;
+      if(peek()&&peek().k==='radClose') i++;
+      if(t.s==='³√'){ if(!isReal(rv)) mathError(); return V(Math.cbrt(rv.re),0,null); }
+      return sqrtV(rv);
+    }
+    if(t.k==='rootxOpen'){
+      i++;
+      var ixv=expr();
+      while(peek()&&peek().k==='rp') i++;
+      if(peek()&&peek().k==='rootxSep') i++;
+      var rdx=expr();
+      while(peek()&&peek().k==='rp') i++;
+      if(peek()&&peek().k==='rootxClose') i++;
+      return powV(rdx, div(oneV(),ixv));
+    }
+    syntaxError();
+  }
+  var out=expr();
+  if(i<tokens.length){
+    // tolerate a stray closing paren typed by the user
+    var rest=tokens.slice(i);
+    if(!rest.every(function(x){return x.k==='rp';})) syntaxError();
+  }
+  return out;
+}
+
+function polarV(mag,ang){
+  if(!isReal(mag)||!isReal(ang)) mathError('Math ERROR');
+  var r=mag.re, th=angIn(ang.re);
+  var re=r*Math.cos(th), im=r*Math.sin(th);
+  if(Math.abs(im)<1e-13) im=0;
+  if(Math.abs(re)<1e-13) re=0;
+  return V(re,im,null);
+}
+
+function applyFn(f, a){
+  var x=a[0], y=a[1];
+  var r;
+  switch(f){
+    case 'sin(': if(!isReal(x)) mathError(); return V(snap(Math.sin(angIn(x.re))),0,null);
+    case 'cos(': if(!isReal(x)) mathError(); return V(snap(Math.cos(angIn(x.re))),0,null);
+    case 'tan(':
+      if(!isReal(x)) mathError();
+      var c=Math.cos(angIn(x.re));
+      if(Math.abs(c)<1e-14) mathError('Math ERROR');
+      return V(snap(Math.sin(angIn(x.re))/c),0,null);
+    case 'sin⁻¹(':
+      if(!isReal(x)||x.re<-1||x.re>1) mathError('Math ERROR');
+      return V(angOut(Math.asin(x.re)),0,null);
+    case 'cos⁻¹(':
+      if(!isReal(x)||x.re<-1||x.re>1) mathError('Math ERROR');
+      return V(angOut(Math.acos(x.re)),0,null);
+    case 'tan⁻¹(':
+      if(!isReal(x)) mathError('Math ERROR');
+      return V(angOut(Math.atan(x.re)),0,null);
+    case 'sinh(': if(!isReal(x)) mathError(); return V(Math.sinh(x.re),0,null);
+    case 'cosh(': if(!isReal(x)) mathError(); return V(Math.cosh(x.re),0,null);
+    case 'tanh(': if(!isReal(x)) mathError(); return V(Math.tanh(x.re),0,null);
+    case 'sinh⁻¹(': if(!isReal(x)) mathError(); return V(Math.asinh(x.re),0,null);
+    case 'cosh⁻¹(': if(!isReal(x)||x.re<1) mathError(); return V(Math.acosh(x.re),0,null);
+    case 'tanh⁻¹(':
+      if(!isReal(x)||Math.abs(x.re)>=1) mathError('Math ERROR');
+      return V(Math.atanh(x.re),0,null);
+    case 'log(':
+      if(y!==undefined){
+        if(!isReal(x)||!isReal(y)||x.re<=0||x.re===1||y.re<=0) mathError('Math ERROR');
+        return V(Math.log(y.re)/Math.log(x.re),0,null);
+      }
+      if(!isReal(x)) mathError('Math ERROR');
+      if(x.re<=0) mathError('Math ERROR');
+      return V(Math.log10(x.re),0,null);
+    case 'ln(':
+      if(!isReal(x)) mathError('Math ERROR');
+      if(x.re<=0) mathError('Math ERROR');
+      return V(Math.log(x.re),0,null);
+    case '√(': return sqrtV(x);
+    case '³√(':
+      if(!isReal(x)) mathError();
+      r=Math.cbrt(x.re);
+      return V(r,0,null);
+    case 'ˣ√(':
+      if(y===undefined||!isReal(x)||!isReal(y)||y.re===0) mathError('Math ERROR');
+      return powV(y, div(oneV(),x));
+    case 'Abs(': return absV(x);
+    case 'arg(':
+      if(!isReal(x)&&x.im===0) mathError();
+      return V(angOut(Math.atan2(x.im,x.re)),0,null);
+    case 'Conjg(':
+      if(S.mode!=='CMPLX') mathError('Math ERROR');
+      return V(x.re,-x.im,null);
+    case 'Rnd(':
+      if(!isReal(x)) mathError();
+      r=Number(x.re.toFixed(S.fix==null?9:S.fix));
+      return V(r,0,null);
+    case 'Ran#(':
+      return V(Math.random(),0,null);
+    case 'RanInt(':
+      if(y===undefined||!isReal(x)||!isReal(y)) mathError('Math ERROR');
+      var lo=Math.ceil(x.re), hi=Math.floor(y.re);
+      if(hi<lo) mathError('Math ERROR');
+      return V(lo+Math.floor(Math.random()*(hi-lo+1)),0,null);
+    case 'Pol(':
+      if(y===undefined||!isReal(x)||!isReal(y)) mathError('Math ERROR');
+      var rr=Math.hypot(x.re,y.re);
+      S.vars.X=V(rr,0,null);
+      S.vars.Y=V(angOut(Math.atan2(y.re,x.re)),0,null);
+      return V(rr,0,null);
+    case 'Rec(':
+      if(y===undefined||!isReal(x)||!isReal(y)) mathError('Math ERROR');
+      var aa=angIn(y.re);
+      S.vars.X=V(x.re*Math.cos(aa),0,null);
+      S.vars.Y=V(x.re*Math.sin(aa),0,null);
+      return S.vars.X;
+    case '10^(': if(!isReal(x)) mathError(); return powV(V(10,0,[10n,1n]),x);
+    case 'e^(': if(!isReal(x)) mathError(); return V(Math.exp(x.re),0,null);
+    case 'Ans(': break;
+  }
+  mathError('Math ERROR');
+}
+
+/* ---------------- number formatting ---------------- */
+var SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function sup(s){return String(s).split('').map(function(c){return SUP[c]||c;}).join('');}
+function fmtMinus(s){return s.charAt(0)==='-'?'−'+s.slice(1):s;}
+
+function plainStr(x){
+  var n=Number(x.toPrecision(10));
+  var s=n.toString();
+  if(s.indexOf('e')>=0){
+    var m=Number(n);
+    // fall back to scientific handled by caller; avoid here
+    return String(m);
+  }
+  return s;
+}
+function sciStr(x, sig){
+  var s=x.toExponential((sig||10)-1);
+  var p=s.split('e');
+  var m=p[0];
+  if(m.indexOf('.')>=0) m=m.replace(/0+$/,'').replace(/\.$/,'');
+  var e=parseInt(p[1],10);
+  return fmtMinus(m)+'×10'+sup(e);
+}
+function engStr(x,eng){
+  if(x===0) return '0';
+  var e=Math.floor(Math.log10(Math.abs(x)));
+  var g=Math.floor(e/3)*3+eng;
+  var m=x/Math.pow(10,g);
+  var ms=Number(m.toPrecision(10)).toString();
+  if(ms.indexOf('e')>=0) ms=sciStr(m,10);
+  return fmtMinus(ms)+'×10'+sup(g);
+}
+function fmtReal(x, eng){
+  if(typeof x!=='number'||!isFinite(x)) mathError('Math ERROR');
+  if(x===0) return '0';
+  if(eng!=null) return engStr(x,eng);
+  if(S.fix!=null){
+    var f=x.toFixed(S.fix);
+    if(Math.abs(x)>=1e10||Math.abs(x)<1e-9) return sciStr(x,S.fix+1);
+    return fmtMinus(f.split('e')[0]);
+  }
+  if(S.sci!=null) return sciStr(x,S.sci);
+  var ax=Math.abs(x);
+  if(ax>=1e10||ax<(S.norm===2?1e-9:1e-2)) return sciStr(x,10);
+  var n=Number(x.toPrecision(10));
+  var s=n.toString();
+  if(s.indexOf('e')>=0) return sciStr(x,10);
+  return fmtMinus(s);
+}
+function fracOk(ex){
+  if(!ex) return false;
+  var n=ex[0]<0n?-ex[0]:ex[0], d=ex[1];
+  return d<=999999n && (n.toString().length + d.toString().length)<=10;
+}
+function fracSpan(n,d){
+  return '<span class="fr"><span class="frn">'+n.toString()+'</span><span class="frd">'+d.toString()+'</span></span>';
+}
+function fracHTML(ex){
+  var n=ex[0], d=ex[1];
+  var sign='';
+  if(n<0n){sign='−';n=-n;}
+  if(d===1n) return sign+n.toString();
+  if(S.fracFmt==='a b/c'&&n>d){
+    var w=n/d, r=n%d;
+    if(r===0n) return sign+w.toString();
+    return sign+'<span class="mixw">'+w.toString()+'</span>'+fracSpan(r,d);
+  }
+  return sign+fracSpan(n,d);
+}
+function toFrac(x, maxDen){
+  maxDen=maxDen||9999;
+  if(!isFinite(x)) return null;
+  var sign=x<0?-1:1; x=Math.abs(x);
+  if(x===0) return [0n,1n];
+  var h1=1n,h0=0n,k1=0n,k0=1n,b=x;
+  for(var i=0;i<40;i++){
+    var a=Math.floor(b);
+    var h2=BigInt(a)*h1+h0, k2=BigInt(a)*k1+k0;
+    if(k2>BigInt(maxDen)) break;
+    h0=h1;h1=h2;k0=k1;k1=k2;
+    var fr=b-a;
+    if(fr<1e-13) break;
+    b=1/fr;
+    if(!isFinite(b)) break;
+  }
+  if(k1===0n) return null;
+  if(Math.abs(Number(h1)/Number(k1)-x)>1e-10*Math.max(1,x)) return null;
+  return exNorm(sign<0?-h1:h1,k1);
+}
+
+function fmtResult(R){
+  var v=R.v;
+  var eng=(R.eng==null?null:R.eng);
+  var imSmall=Math.abs(v.im)<1e-12*Math.max(1,Math.abs(v.re));
+  if(imSmall){
+    if(R.showFrac&&fracOk(v.ex)) return fracHTML(v.ex);
+    return fmtReal(v.re,eng);
+  }
+  if(R.polar){
+    var r=Math.hypot(v.re,v.im);
+    var th=angOut(Math.atan2(v.im,v.re));
+    return fmtReal(r,null)+'∠'+fmtReal(th,null);
+  }
+  var reS=fmtReal(v.re,eng);
+  var imAbs=Math.abs(v.im);
+  var imS=fmtReal(imAbs,eng);
+  var sign=v.im<0?'−':'+';
+  if(imAbs===1) imS='';
+  return reS+sign+imS+'i';
+}
+
+/* ---------------- token construction ---------------- */
+function numTok(s){return {k:'num',s:s};}
+function opTok(s){return {k:'op',s:s};}
+function postTok(s){return {k:'post',s:s};}
+function fnTok(s){return {k:'fn',s:s};}
+function constTok(s){return {k:'const',s:s};}
+
+/* ---------- 자연표기 블록(분수·지수·루트) 탐색 헬퍼 ----------
+   토큰은 평평한 배열이고 open/sep/close 토큰이 구조를 표시한다.
+   커서는 토큰 사이의 위치이며, 블록 밖으로 나가는 것은 ▶/◀ 한 칸으로 이뤄진다. */
+var OPEN_K={fracOpen:'frac',supOpen:'sup',radOpen:'rad',rootxOpen:'rootx'};
+var CLOSE_K={fracClose:'frac',supClose:'sup',radClose:'rad',rootxClose:'rootx'};
+var SEP_K={fracSep:'frac',rootxSep:'rootx'};
+var BLOCK_GLYPH={frac:'/',sup:'',rad:'√',rootx:'ˣ√'};
+
+function blockCloseAt(kind,open,limit){
+  var d=0, lim=(limit==null?S.tokens.length:limit);
+  for(var j=open;j<lim;j++){
+    var k=S.tokens[j].k;
+    if(OPEN_K[k]===kind) d++;
+    else if(CLOSE_K[k]===kind){ d--; if(d===0) return j; }
+  }
+  return -1;
+}
+function blockSepAt(kind,open,close){
+  var d=0;
+  for(var j=open+1;j<close;j++){
+    var k=S.tokens[j].k;
+    if(OPEN_K[k]===kind) d++;
+    else if(CLOSE_K[k]===kind) d--;
+    else if(d===0&&SEP_K[k]===kind) return j;
+  }
+  return -1;
+}
+function blockAtCursor(){
+  var stack=[];
+  for(var j=0;j<S.cursor&&j<S.tokens.length;j++){
+    var t=S.tokens[j], k=t.k;
+    if(OPEN_K[k]) stack.push({kind:OPEN_K[k],open:j,sep:-1,close:-1});
+    else if(SEP_K[k]){ if(stack.length) stack[stack.length-1].sep=j; }
+    else if(CLOSE_K[k]){ if(stack.length&&stack[stack.length-1].kind===CLOSE_K[k]) stack.pop(); }
+  }
+  if(!stack.length) return null;
+  var b=stack[stack.length-1];
+  b.close=blockCloseAt(b.kind,b.open);
+  if(b.close<0) return null;
+  b.slot=(b.sep>=0&&S.cursor>b.sep)?1:0;
+  return b;
+}
+
+function insertBlock(kind,radSign){
+  beginInput('new');
+  var toks;
+  if(kind==='frac') toks=[{k:'fracOpen'},{k:'fracSep'},{k:'fracClose'}];
+  else if(kind==='rootx') toks=[{k:'rootxOpen'},{k:'rootxSep'},{k:'rootxClose'}];
+  else if(kind==='rad') toks=[{k:'radOpen',s:radSign||'√'},{k:'radClose'}];
+  else toks=[{k:'supOpen'},{k:'supClose'}];
+  Array.prototype.splice.apply(S.tokens,[S.cursor,0].concat(toks));
+  S.cursor+=1;
+}
+/* 10^□ / e^□ — 밑수 + 위첨자 지수 칸 */
+function insertSupBase(baseToks){
+  beginInput('new');
+  var toks=baseToks.concat([{k:'supOpen'},{k:'supClose'}]);
+  Array.prototype.splice.apply(S.tokens,[S.cursor,0].concat(toks));
+  S.cursor+=baseToks.length+1;
+}
+
+/* ▲▼ — 실물처럼 위아래 칸(분모/분자·지수)으로 커서를 옮긴다.
+   옮길 곳이 없으면 false를 돌려줘 기록(히스토리) 기능으로 넘진다. */
+function moveVertical(dir){
+  var b=blockAtCursor();
+  if(!b) return false;
+  if(b.kind==='frac'||b.kind==='rootx'){
+    if(dir>0&&b.slot===0){ S.cursor=b.close; return true; }   /* 분자 → 분모 */
+    if(dir<0&&b.slot===1){ S.cursor=b.sep; return true; }     /* 분모 → 분자 */
+    if(dir<0&&b.slot===0){ S.cursor=b.open; return true; }    /* 분자 맨앞 → 블록 밖(위) */
+    S.cursor=b.close+1; return true;                          /* 분모 끝 → 블록 밖(아래) */
+  }
+  if(b.kind==='sup'){
+    if(dir>0){ S.cursor=b.close+1; return true; }
+    S.cursor=b.open; return true;
+  }
+  if(b.kind==='rad'){
+    if(dir>0){ S.cursor=b.close+1; return true; }
+    S.cursor=b.open; return true;
+  }
+  return false;
+}
+
+var FN_TEXT={
+  'sin(':'sin(', 'cos(':'cos(', 'tan(':'tan(',
+  'sin⁻¹(':'sin⁻¹(', 'cos⁻¹(':'cos⁻¹(', 'tan⁻¹(':'tan⁻¹(',
+  'sinh(':'sinh(', 'cosh(':'cosh(', 'tanh(':'tanh(',
+  'sinh⁻¹(':'sinh⁻¹(', 'cosh⁻¹(':'cosh⁻¹(', 'tanh⁻¹(':'tanh⁻¹(',
+  'log(':'log(', 'ln(':'ln(', 'logb(':'log(', '√(':'√(', '³√(':'³√(', 'ˣ√(':'ˣ√(',
+  'Abs(':'Abs(', 'arg(':'arg(', 'Conjg(':'Conjg(', 'Rnd(':'Rnd(',
+  'Ran#(':'Ran#(', 'RanInt(':'RanInt(', 'Pol(':'Pol(', 'Rec(':'Rec(',
+  '10^(':'10^(', 'e^(':'e^('
+};
+
+function tokText(t){
+  switch(t.k){
+    case 'num': return t.s;
+    case 'const': return t.s;
+    case 'var': return t.s;
+    case 'op': return t.s;
+    case 'neg': return '−';
+    case 'lp': return '(';
+    case 'rp': return ')';
+    case 'fn': return FN_TEXT[t.s]||t.s;
+    case 'post': return t.s;
+    case 'angle': return '∠';
+    case 'npr': return 'P';
+    case 'ncr': return 'C';
+    case 'comma': return ',';
+    case 'e10': return '×10';
+    case 'supOpen': case 'supClose':
+    case 'fracOpen': case 'fracSep': case 'fracClose':
+    case 'radClose': case 'rootxSep': case 'rootxClose': return '';
+    case 'radOpen': return t.s||'√';
+    case 'rootxOpen': return 'ˣ√';
+  }
+  return '';
+}
+
+/* ---------------- editing ---------------- */
+function resetInput(){S.tokens=[];S.cursor=0;S.done=false;S.error=null;S.R=null;}
+
+function beginInput(kind){
+  if(S.done){
+    if(kind==='cont'){
+      S.tokens=[constTok('Ans')];
+      S.cursor=1;
+    }else{
+      S.tokens=[];S.cursor=0;
+    }
+    S.done=false;
+    S.R=null;
+    S.error=null;
+    S.histIdx=S.history.length;
+  }
+  if(S.error){ S.error=null; }
+}
+
+function insertTok(t){
+  S.tokens.splice(S.cursor,0,t);
+  S.cursor++;
+}
+
+function inputDigit(d){
+  beginInput('new');
+  var prev=S.tokens[S.cursor-1];
+  if(prev&&prev.k==='e10'){
+    if(prev.digits.length<3) prev.digits+=d;
+    return;
+  }
+  if(prev&&prev.k==='num'){ prev.s+=d; return; }
+  insertTok(numTok(d));
+}
+function inputDot(){
+  beginInput('new');
+  var prev=S.tokens[S.cursor-1];
+  if(prev&&prev.k==='num'){
+    if(prev.s.indexOf('.')<0) prev.s+='.';
+    return;
+  }
+  insertTok(numTok('0.'));
+}
+function newNumEntry(){
+  beginInput('new');
+  var prev=S.tokens[S.cursor-1];
+  if(prev&&prev.k==='num'&&prev.s.slice(-1)==='.') return;
+}
+function inputE10(){
+  beginInput('new');
+  var prev=S.tokens[S.cursor-1];
+  if(prev&&prev.k==='e10') return;
+  insertTok({k:'e10',digits:''});
+}
+function inputExpMinus(){
+  var prev=S.tokens[S.cursor-1];
+  if(prev&&prev.k==='e10'&&prev.digits===''){ prev.digits='-'; return true; }
+  return false;
+}
+
+function delChar(){
+  if(S.error){ S.error=null; return; }
+  if(S.done){ S.done=false; S.tokens=[]; S.cursor=0; S.R=null; return; }
+  if(S.cursor<=0) return;
+  var prev=S.tokens[S.cursor-1];
+  if(prev.k==='num'&&prev.s.length>1){ prev.s=prev.s.slice(0,-1); return; }
+  if(prev.k==='e10'&&prev.digits.length>0){ prev.digits=prev.digits.slice(0,-1); return; }
+  if(OPEN_K[prev.k]||SEP_K[prev.k]){
+    /* 빈 칸에서 DEL → 템플릿(분수·지수·루트) 통째로 지움 — 실물과 같음 */
+    var b0=blockAtCursor();
+    if(b0&&b0.close>b0.open){
+      S.tokens.splice(b0.open,b0.close-b0.open+1);
+      S.cursor=b0.open;
+    }else{
+      S.tokens.splice(S.cursor-1,1); S.cursor--;
+    }
+    return;
+  }
+  if(CLOSE_K[prev.k]){
+    /* 블록 바로 밖에서 DEL → 블록 안 마지막 글자 삭제 */
+    S.cursor--; delChar(); return;
+  }
+  S.tokens.splice(S.cursor-1,1);
+  S.cursor--;
+}
+
+/* ---------------- menus ---------------- */
+var MODE_ITEMS=[['1','COMP'],['2','CMPLX'],['3','STAT'],['4','BASE-N'],['5','EQN'],['6','MATRIX'],['7','TABLE'],['8','VECTOR']];
+var SETUP1=[['1','MthIO'],['2','LineIO'],['3','Deg'],['4','Rad'],['5','Gra'],['6','Fix'],['7','Sci'],['8','Norm']];
+var SETUP2=[['1','a b/c'],['2','d/c'],['3','CMPLX'],['4','STAT'],['5','Disp'],['6','◄CONT►']];
+var CMPLX_ITEMS=[['1','arg'],['2','Conjg'],['3','▶r∠θ'],['4','▶a+bi']];
+var CMPFMT_ITEMS=[['1','a+bi'],['2','r∠θ']];
+
+function openMode(){S.menu={kind:'mode'};}
+function openSetup(){S.menu={kind:'setup',page:0};}
+function openClr(){S.menu={kind:'clr'};}
+function openCmplxMenu(){S.menu={kind:'cmplx'};}
+
+function handleMenu(id){
+  var m=S.menu;
+  if(!m) return;
+  if(id==='AC'){
+    if(m.stage==='confirm'){ S.menu=null; flash('Cancel'); return; }
+    S.menu=null; return;
+  }
+  if(m.stage==='confirm'){
+    if(id==='EQ'){ applyReset(m.kind); }
+    return;
+  }
+  if(m.stage==='norm'){
+    if(id==='d1'||id==='d2'){ S.norm=parseInt(id.slice(1),10); S.fix=null; S.sci=null; S.menu=null; saveSettings(); }
+    return;
+  }
+  if(m.stage==='digits'){
+    if(/^d[0-9]$/.test(id)){
+      var n=parseInt(id.slice(1),10);
+      if(m.kind==='fix'){ S.fix=n; S.sci=null; }
+      else if(m.kind==='sci'){ S.sci=(n===0?1:n); S.fix=null; }
+      S.menu=null; saveSettings(); return;
+    }
+    return;
+  }
+  if(m.kind==='setup'&&(id==='UP'||id==='DOWN')){ m.page=m.page?0:1; return; }
+  if(m.kind==='setup'&&m.page===1&&id==='EQ'){ return; }
+  if(/^d[1-9]$/.test(id)){
+    var k=parseInt(id.slice(1),10);
+    selectMenu(m,k);
+    return;
+  }
+}
+
+function selectMenu(m,k){
+  if(m.kind==='mode'){
+    if(k===1){ S.mode='COMP'; S.menu=null; saveSettings(); }
+    else if(k===2){ S.mode='CMPLX'; S.menu=null; saveSettings(); }
+    else { S.menu=null; flash('이 계산기는 COMP·CMPLX만 지원합니다'); }
+    return;
+  }
+  if(m.kind==='setup'){
+    if(m.page===0){
+      if(k===1){S.io='Math';S.menu=null;saveSettings();}
+      else if(k===2){S.io='Linear';S.menu=null;saveSettings();}
+      else if(k===3){S.angle='D';S.menu=null;saveSettings();}
+      else if(k===4){S.angle='R';S.menu=null;saveSettings();}
+      else if(k===5){S.angle='G';S.menu=null;saveSettings();}
+      else if(k===6){m.stage='digits';m.kind='fix';}
+      else if(k===7){m.stage='digits';m.kind='sci';}
+      else if(k===8){m.stage='norm';}
+    }else{
+      if(k===1){S.fracFmt='a b/c';S.menu=null;saveSettings();}
+      else if(k===2){S.fracFmt='d/c';S.menu=null;saveSettings();}
+      else if(k===3){S.menu={kind:'cmpfmt'};}
+      else { S.menu=null; flash('이 계산기에서는 지원하지 않습니다'); }
+    }
+    return;
+  }
+  if(m.kind==='clr'){
+    if(k===1){m.stage='confirm';m.what='setup';}
+    else if(k===2){m.stage='confirm';m.what='memory';}
+    else if(k===3){m.stage='confirm';m.what='all';}
+    return;
+  }
+  if(m.kind==='cmpfmt'){
+    S.menu=null;
+    if(k===1) S.cmplxFmt='a+bi';
+    else if(k===2) S.cmplxFmt='r∠θ';
+    saveSettings();
+    return;
+  }
+  if(m.kind==='cmplx'){
+    S.menu=null;
+    if(k===1){ beginInput('new'); insertTok(fnTok('arg(')); }
+    else if(k===2){ beginInput('new'); insertTok(fnTok('Conjg(')); }
+    else if(k===3){ convertResult(true); }
+    else if(k===4){ convertResult(false); }
+    return;
+  }
+}
+
+function applyReset(what){
+  var m=S.menu;
+  if(what==='setup'){
+    S.angle='D';S.io='Math';S.fix=null;S.sci=null;S.norm=1;S.fracFmt='d/c';S.cmplxFmt='a+bi';
+  }else if(what==='memory'){
+    S.vars={};S.M=zeroV();S.hasM=false;S.ans=zeroV();
+  }else{
+    S.angle='D';S.io='Math';S.fix=null;S.sci=null;S.norm=1;S.fracFmt='d/c';S.cmplxFmt='a+bi';
+    S.vars={};S.M=zeroV();S.hasM=false;S.ans=zeroV();
+    S.history=[];S.histIdx=0;S.mode='COMP';
+    S.tokens=[];S.cursor=0;S.done=false;S.R=null;S.error=null;
+  }
+  S.menu=null;
+  saveSettings();
+  flash('Complete!');
+}
+
+function convertResult(polar){
+  if(!S.R){ flash('결과가 없습니다'); return; }
+  var v=S.R.v;
+  if(Math.abs(v.im)<1e-12*Math.max(1,Math.abs(v.re))){ flash('실수는 변환할 수 없습니다'); return; }
+  S.R.polar=polar;
+}
+
+/* ---------------- actions ---------------- */
+function doEquals(){
+  if(!S.tokens.length){
+    if(S.R){ return; }
+    return;
+  }
+  var exprTok=S.tokens.slice();
+  try{
+    var v=evaluate(exprTok);
+    S.R={v:{re:v.re,im:v.im,ex:v.ex?[v.ex[0],v.ex[1]]:null}, showFrac:false, polar:(S.cmplxFmt==='r∠θ'&&Math.abs(v.im)>1e-14), eng:null};
+    S.ans={re:v.re,im:v.im,ex:v.ex?[v.ex[0],v.ex[1]]:null};
+    S.history.push({tokens:exprTok, R:S.R});
+    if(S.history.length>30) S.history.shift();
+    S.histIdx=S.history.length;
+    S.done=true;
+    S.error=null;
+  }catch(e){
+    S.error=e.calc?e.msg:'Math ERROR';
+    S.R=null;
+  }
+}
+
+function toggleSD(){
+  if(!S.R){ flash('결과가 없습니다'); return; }
+  if(S.R.showFrac){ S.R.showFrac=false; return; }
+  var v=S.R.v;
+  if(v.im===0||Math.abs(v.im)<1e-14){
+    var ex=v.ex;
+    if(!ex) ex=toFrac(v.re);
+    if(ex&&fracOk(ex)){
+      S.R.v={re:v.re,im:v.im,ex:ex};
+      S.R.showFrac=true;
+    }else flash('분수로 표시할 수 없습니다');
+  }else{
+    var exr=v.ex?null:toFrac(v.re), exi=toFrac(v.im);
+    if(exr&&exi){ S.R.v={re:v.re,im:v.im,ex:exr}; S.R.showFrac=true; }
+    else flash('분수로 표시할 수 없습니다');
+  }
+}
+
+function engShift(dir){
+  if(!S.R){ flash('결과가 없습니다'); return; }
+  if(Math.abs(S.R.v.im)>1e-14){ flash('실수만 지원합니다'); return; }
+  if(S.R.eng==null) S.R.eng=(dir>0?0:-3);
+  else S.R.eng+=dir*3;
+  S.R.showFrac=false;
+}
+
+function addM(sign){
+  var v;
+  if(S.tokens.length&&!S.done){
+    try{ v=evaluate(S.tokens.slice()); }catch(e){ S.error=e.msg||'Math ERROR'; return; }
+  }else v=S.ans;
+  if(sign>0) S.M=add(S.M,v); else S.M=sub(S.M,v);
+  S.hasM=true;
+  S.R={v:S.M,showFrac:false,polar:false,eng:null};
+}
+
+function cycleAngle(){
+  S.angle = S.angle==='D'?'R':(S.angle==='R'?'G':'D');
+  saveSettings();
+}
+
+function handleShift(id){
+  switch(id){
+    case 'MODE': openSetup(); return true;
+    case 'CALC': flash('SOLVE는 지원하지 않습니다'); return true;
+    case 'INTEG': flash('적분·미분은 지원하지 않습니다'); return true;
+    case 'xi': beginInput('new'); insertTok(postTok('!')); return true;
+    case 'logbox': flash('Σ는 지원하지 않습니다'); return true;
+    case 'frac': S.fracFmt = S.fracFmt==='d/c'?'a b/c':'d/c'; saveSettings(); return true;
+    case 'sqrt': insertBlock('rad','³√'); return true;
+    case 'x2': beginInput('new'); insertTok(postTok('³')); return true;
+    case 'xpow': insertBlock('rootx'); return true;
+    case 'log': insertSupBase([numTok('10')]); return true;
+    case 'ln': insertSupBase([constTok('e')]); return true;
+    case 'neg':
+      if(S.mode==='CMPLX'){ beginInput('new'); insertTok({k:'angle'}); }
+      else flash('CMPLX 모드에서만 사용할 수 있습니다');
+      return true;
+    case 'dms': return true;
+    case 'hyp': beginInput('new'); insertTok(fnTok('Abs(')); return true;
+    case 'sin': beginInput('new'); insertTok(fnTok('sin⁻¹(')); return true;
+    case 'cos': beginInput('new'); insertTok(fnTok('cos⁻¹(')); return true;
+    case 'tan': beginInput('new'); insertTok(fnTok('tan⁻¹(')); return true;
+    case 'RCL': S.pending='STO'; return true;
+    case 'ENG': engShift(-1); return true;
+    case 'LP': beginInput('new'); insertTok(postTok('%')); return true;
+    case 'RP': beginInput('new'); insertTok({k:'comma'}); return true;
+    case 'SD': S.fracFmt = S.fracFmt==='d/c'?'a b/c':'d/c'; saveSettings(); return true;
+    case 'MP': addM(-1); return true;
+    case 'DEL': S.insMode=!S.insMode; flash(S.insMode?'INS ON':'INS OFF'); return true;
+    case 'AC': setPower(false); return true;
+    case 'd9': openClr(); return true;
+    case 'e10': beginInput('new'); insertTok(constTok('π')); return true;
+    case 'ans': cycleAngle(); return true;
+    case 'd0': beginInput('new'); insertTok(fnTok('Rnd(')); return true;
+    case 'dot': beginInput('new'); insertTok(fnTok('Ran#(')); return true;
+    case 'd7': flash('CONST는 지원하지 않습니다'); return true;
+    case 'd8': flash('CONV는 지원하지 않습니다'); return true;
+    case 'add': beginInput('new'); insertTok(fnTok('Pol(')); return true;
+    case 'sub': beginInput('new'); insertTok(fnTok('Rec(')); return true;
+    case 'd6': beginInput('new'); insertTok({k:'npr'}); return true;
+    case 'mul': beginInput('new'); insertTok({k:'ncr'}); return true;
+    case 'd2':
+      if(S.mode==='CMPLX') openCmplxMenu();
+      else flash('CMPLX 모드에서 SHIFT+2를 누르세요');
+      return true;
+    case 'd4': case 'd5': case 'd1': case 'd3':
+      flash('이 계산기는 COMP·CMPLX만 지원합니다'); return true;
+  }
+  return false;
+}
+
+var ALPHA_MAP={neg:'A',dms:'B',hyp:'C',sin:'D',cos:'E',tan:'F',LP:'X',RP:'Y',MP:'M'};
+
+function handleAlpha(id){
+  if(id==='ENG'){
+    if(S.mode==='CMPLX'){ beginInput('new'); insertTok(constTok('i')); }
+    else flash('CMPLX 모드에서만 사용할 수 있습니다');
+    return true;
+  }
+  if(id==='e10'){ beginInput('new'); insertTok(constTok('e')); return true; }
+  if(id==='dot'){ beginInput('new'); insertTok(fnTok('RanInt(')); return true; }
+  if(ALPHA_MAP[id]){
+    if(S.pending==='STO'){
+      var sv;
+      if(S.tokens.length&&!S.done){
+        try{ sv=evaluate(S.tokens.slice()); }
+        catch(e){ S.error=e.calc?e.msg:'Math ERROR'; S.pending=null; return true; }
+      }else sv=S.ans;
+      S.vars[ALPHA_MAP[id]]={re:sv.re,im:sv.im,ex:sv.ex?[sv.ex[0],sv.ex[1]]:null};
+      if(ALPHA_MAP[id]==='M'){ S.M=S.vars.M; S.hasM=true; }
+      S.R={v:{re:sv.re,im:sv.im,ex:sv.ex?[sv.ex[0],sv.ex[1]]:null},showFrac:false,polar:false,eng:null};
+      S.ans=sv; S.done=false;
+      S.pending=null;
+      flash('STO '+ALPHA_MAP[id]);
+      return true;
+    }
+    if(S.pending==='RCL'){
+      var name=ALPHA_MAP[id];
+      var v=S.vars[name];
+      if(v){ S.R={v:{re:v.re,im:v.im,ex:v.ex?[v.ex[0],v.ex[1]]:null},showFrac:false,polar:false,eng:null}; S.ans=v; }
+      else { S.R={v:zeroV(),showFrac:false,polar:false,eng:null}; S.ans=zeroV(); }
+      S.done=false;
+      S.pending=null;
+      return true;
+    }
+    beginInput('new');
+    insertTok({k:'var',s:ALPHA_MAP[id]});
+    return true;
+  }
+  return false;
+}
+
+function handleKey(id){
+  if(S.pending==='STO'||S.pending==='RCL'){
+    if(ALPHA_MAP[id]){ handleAlpha(id); return; }
+    if(id==='AC'){ S.pending=null; return; }
+    S.pending=null;
+  }
+  switch(id){
+    case 'SHIFT': S.shift=!S.shift; S.alpha=false; return;
+    case 'ALPHA': S.alpha=!S.alpha; S.shift=false; return;
+    case 'MODE': openMode(); return;
+    case 'ON': return;
+    case 'AC':
+      S.tokens=[];S.cursor=0;S.done=false;S.R=null;S.error=null;S.menu=null;S.histIdx=S.history.length;S.pending=null;
+      return;
+    case 'DEL': delChar(); return;
+    case 'EQ': doEquals(); return;
+    case 'LEFT': if(S.cursor>0)S.cursor--; return;
+    case 'RIGHT': if(S.cursor<S.tokens.length)S.cursor++; return;
+    case 'UP': if(!moveVertical(-1)) histUp(); return;
+    case 'DOWN': if(!moveVertical(1)) histDown(); return;
+    case 'CALC': doEquals(); return;
+    case 'INTEG': flash('적분은 지원하지 않습니다'); return;
+    case 'SD': toggleSD(); return;
+    case 'ENG': engShift(1); return;
+    case 'MP': addM(1); return;
+    case 'RCL': S.pending='RCL'; return;
+    case 'xi': beginInput('new'); insertTok(postTok('⁻¹')); return;
+    case 'logbox': beginInput('new'); insertTok(fnTok('log(')); return;
+    case 'frac': insertBlock('frac'); return;
+    case 'sqrt': insertBlock('rad','√'); return;
+    case 'x2': beginInput('new'); insertTok(postTok('²')); return;
+    case 'xpow': insertBlock('sup'); return;
+    case 'log': beginInput('new'); insertTok(fnTok('log(')); return;
+    case 'ln': beginInput('new'); insertTok(fnTok('ln(')); return;
+    case 'neg': beginInput('new'); insertTok({k:'neg'}); return;
+    case 'dms': beginInput('new'); insertTok(postTok('°')); return;
+    case 'hyp': S.hyp=!S.hyp; return;
+    case 'sin': beginInput('new'); insertTok(fnTok(S.hyp?'sinh(':'sin(')); S.hyp=false; return;
+    case 'cos': beginInput('new'); insertTok(fnTok(S.hyp?'cosh(':'cos(')); S.hyp=false; return;
+    case 'tan': beginInput('new'); insertTok(fnTok(S.hyp?'tanh(':'tan(')); S.hyp=false; return;
+    case 'LP': beginInput('new'); insertTok({k:'lp'}); return;
+    case 'RP': beginInput('new'); insertTok({k:'rp'}); return;
+    case 'dot': inputDot(); return;
+    case 'e10': inputE10(); return;
+    case 'ans': beginInput('new'); insertTok(constTok('Ans')); return;
+    case 'add': inputOp('+'); return;
+    case 'sub': inputOp('−'); return;
+    case 'mul': inputOp('×'); return;
+    case 'div': inputOp('÷'); return;
+  }
+  if(/^d[0-9]$/.test(id)){ inputDigit(id.slice(1)); return; }
+}
+
+function inputOp(s){
+  beginInput('cont');
+  var b=blockAtCursor();
+  if(b&&b.kind==='sup'){
+    var inner=S.tokens.slice(b.open+1,Math.min(S.cursor,b.close));
+    /* 지수 칸 맨앞에서 − → 괄호 없이 지수 안의 음수 */
+    if(s==='−'&&inner.length===0){ insertTok({k:'neg'}); return; }
+    /* 지수는 값 하나짜리 칸 — 연산자는 지수 밖(기준선)으로 */
+    S.cursor=b.close+1;
+  }
+  var prev=S.tokens[S.cursor-1];
+  if(prev&&prev.k==='e10'&&prev.digits===''&&s==='−'){ prev.digits='-'; return; }
+  if(prev&&prev.k==='op'){ prev.s=s; return; }
+  if(prev&&prev.k==='neg'){ prev.k='op'; prev.s=s; return; }
+  insertTok(opTok(s));
+}
+
+function histUp(){
+  if(!S.history.length) return;
+  if(S.histIdx<=0) return;
+  S.histIdx--;
+  var h=S.history[S.histIdx];
+  S.tokens=h.tokens.slice();
+  S.cursor=S.tokens.length;
+  S.R=h.R;
+  S.done=true;
+  S.error=null;
+}
+function histDown(){
+  if(!S.history.length) return;
+  if(S.histIdx<S.history.length-1){
+    S.histIdx++;
+    var h=S.history[S.histIdx];
+    S.tokens=h.tokens.slice();S.cursor=S.tokens.length;S.R=h.R;S.done=true;S.error=null;
+  }else{
+    S.histIdx=S.history.length;
+    S.tokens=[];S.cursor=0;S.R=null;S.done=false;
+  }
+}
+
+function setPower(on){
+  S.power=on;
+  if(!on){ S.shift=false;S.alpha=false;S.menu=null;S.pending=null; }
+  render();
+}
+
+function flash(text,ms){
+  S.flashText=text;
+  clearTimeout(flashTimer);
+  flashTimer=setTimeout(function(){ S.flashText=null; render(); }, ms||1700);
+}
+
+/* ---------------- press dispatch ---------------- */
+function press(id){
+  if(S.flashText){ S.flashText=null; clearTimeout(flashTimer); }
+  if(!S.power){
+    if(id==='ON') setPower(true);
+    return;
+  }
+  if(S.menu){
+    handleMenu(id);
+    S.shift=false;S.alpha=false;
+    render();
+    return;
+  }
+  var sh=S.shift, al=S.alpha;
+  S.shift=false;S.alpha=false;
+  if(al && handleAlpha(id)){ render(); return; }
+  if(sh && handleShift(id)){ render(); return; }
+  handleKey(id);
+  render();
+}
+
+/* ---------------- settings ---------------- */
+function saveSettings(){
+  try{
+    localStorage.setItem('fx570es', JSON.stringify({
+      mode:S.mode,angle:S.angle,io:S.io,fracFmt:S.fracFmt,cmplxFmt:S.cmplxFmt,fix:S.fix,sci:S.sci,norm:S.norm
+    }));
+  }catch(e){}
+}
+function loadSettings(){
+  try{
+    var j=JSON.parse(localStorage.getItem('fx570es')||'{}');
+    ['mode','angle','io','fracFmt','cmplxFmt','fix','sci','norm'].forEach(function(k){
+      if(j[k]!==undefined&&j[k]!==null) S[k]=j[k];
+    });
+  }catch(e){}
+}
+
+/* ---------------- render ---------------- */
+function setInd(id,on){ var e=document.getElementById(id); if(e) e.classList.toggle('on',!!on); }
+
+function renderExpr(){
+  var box=$('#expr');
+  function buildRange(a,b,inSup){
+    var f=document.createDocumentFragment();
+    var j=a;
+    while(j<b){
+      if(j===S.cursor){ f.appendChild(cursorEl(inSup)); }
+      var t=S.tokens[j];
+      var kind=OPEN_K[t.k];
+      if(kind){
+        var end=blockCloseAt(kind,j,b);
+        if(end<0){ f.appendChild(document.createTextNode(BLOCK_GLYPH[kind]||'')); j++; continue; }
+        var node;
+        if(kind==='frac'){
+          var sep=blockSepAt(kind,j,end);
+          node=el('span','fr');
+          var nel=el('span','frn'); nel.appendChild(buildRange(j+1,sep>=0?sep:end,false)); node.appendChild(nel);
+          var del=el('span','frd'); del.appendChild(buildRange(sep>=0?sep+1:end,end,false)); node.appendChild(del);
+        }else if(kind==='sup'){
+          node=el('sup','supx');
+          node.appendChild(buildRange(j+1,end,true));
+          if(end===j+1) node.appendChild(el('span','sbox empty'));
+        }else if(kind==='rad'){
+          node=el('span','rad');
+          var sg=el('span','rs'); sg.textContent=(t.s||'√'); node.appendChild(sg);
+          var bd=el('span','rb'); bd.appendChild(buildRange(j+1,end,false)); node.appendChild(bd);
+        }else{
+          var sep2=blockSepAt(kind,j,end);
+          node=el('span','rad rx');
+          var ix=el('span','rxi'); ix.appendChild(buildRange(j+1,sep2>=0?sep2:end,false)); node.appendChild(ix);
+          var sg2=el('span','rs'); sg2.textContent='√'; node.appendChild(sg2);
+          var bd2=el('span','rb'); bd2.appendChild(buildRange(sep2>=0?sep2+1:end,end,false)); node.appendChild(bd2);
+        }
+        f.appendChild(node);
+        j=end+1; continue;
+      }
+      if(CLOSE_K[t.k]||SEP_K[t.k]){ j++; continue; }
+      var sp=el('span','tok');
+      if(t.k==='e10'){
+        sp.innerHTML='×10<sup>'+(t.digits?sup(t.digits):'<span class="box empty" style="border-color:currentColor"></span>')+'</sup>';
+      }else if(t.k==='fn'){
+        sp.appendChild(document.createTextNode(FN_TEXT[t.s]||t.s));
+      }else{
+        sp.appendChild(document.createTextNode(tokText(t)));
+      }
+      f.appendChild(sp);
+      j++;
+    }
+    if(S.cursor===b) f.appendChild(cursorEl(inSup));
+    return f;
+  }
+  var frag=buildRange(0,S.tokens.length,false);
+  box.innerHTML='';
+  box.appendChild(frag);
+  var host=$('#exprBox');
+  var c=box.querySelector('.cur');
+  if(c){
+    var left=c.offsetLeft;
+    if(left>host.scrollLeft+host.clientWidth-26) host.scrollLeft=left-host.clientWidth+26;
+    else if(left<host.scrollLeft+10) host.scrollLeft=Math.max(0,left-10);
+  }
+}
+function countMissing(){return 0;}
+function cursorEl(inSup){ var c=el('span','cur'+(inSup?' cursm':'')); if(S.done) c.style.display='none'; return c; }
+
+function renderResult(){
+  var e=$('#result');
+  e.className='';
+  if(S.flashText){ e.textContent=S.flashText; e.classList.add('small'); return; }
+  if(S.error){ e.textContent=S.error; e.classList.add('err'); return; }
+  if(!S.R){ e.textContent=(S.tokens.length?'':'0'); return; }
+  var html;
+  try{ html=fmtResult(S.R); }
+  catch(err){ e.textContent='Math ERROR'; return; }
+  e.innerHTML=html;
+  var len=e.textContent.length;
+  if(len>16) e.classList.add('tiny');
+  else if(len>11) e.classList.add('small');
+}
+
+function renderMenu(){
+  var m=$('#menu');
+  if(!S.menu){ m.classList.remove('show'); m.innerHTML=''; return; }
+  m.classList.add('show');
+  var k=S.menu.kind, html='';
+  function rows(items,per){
+    var out='';
+    for(var i=0;i<items.length;i+=per){
+      out+='<div class="mrow">';
+      for(var j=i;j<i+per&&j<items.length;j++) out+='<span>'+items[j][0]+':'+items[j][1]+'</span>';
+      out+='</div>';
+    }
+    return out;
+  }
+  if(k==='mode') html=rows(MODE_ITEMS,4);
+  else if(k==='setup') html=S.menu.page===0?rows(SETUP1,4):rows(SETUP2,3);
+  else if(k==='clr') html=rows([['1','Setup'],['2','Memory'],['3','All']],3);
+  else if(k==='cmplx') html=rows(CMPLX_ITEMS,2);
+  else if(k==='cmpfmt') html=rows(CMPFMT_ITEMS,2);
+  if(S.menu.stage==='confirm'){
+    var t=S.menu.what==='setup'?'Reset Setup?':(S.menu.what==='memory'?'Reset Memory?':'Reset All?');
+    html='<div class="confirm">'+t+'<br>[=]:Yes&nbsp;&nbsp;&nbsp;[AC]:Cancel</div>';
+  }else if(S.menu.stage==='digits'){
+    html='<div class="prompt">'+(S.menu.kind==='fix'?'Fix 0~9?':'Sci 1~9?')+'</div>';
+  }else if(S.menu.stage==='norm'){
+    html=rows([['1','Norm1'],['2','Norm2']],2);
+  }
+  m.innerHTML=html;
+}
+
+function render(){
+  var lcd=$('#lcd');
+  lcd.classList.toggle('poweroff',!S.power);
+  setInd('indS',S.shift&&S.power);
+  setInd('indA',S.alpha&&S.power);
+  setInd('indM',S.hasM);
+  setInd('indSto',S.pending==='STO');
+  setInd('indRcl',S.pending==='RCL');
+  setInd('indHyp',S.hyp);
+  setInd('indCMPLX',S.mode==='CMPLX');
+  setInd('indMath',S.io==='Math');
+  var ang=$('#indAng');
+  ang.textContent=S.angle==='D'?'D':(S.angle==='R'?'R':'G');
+  setInd('indAng',true);
+  setInd('indUp',S.histIdx>0);
+  setInd('indDown',S.histIdx<S.history.length);
+  renderExpr();
+  renderResult();
+  renderMenu();
+  $('#exprBox').style.visibility=S.menu?'hidden':'visible';
+  $('#result').style.visibility=S.menu?'hidden':'visible';
+}
+
+/* ---------------- build keypad ---------------- */
+var ROWS=[
+  {type:'top',cells:[
+    {id:'SHIFT',main:'SHIFT',cls:'sys',lab:'<span class="s hl">SHIFT</span>'},
+    {id:'ALPHA',main:'ALPHA',cls:'sys',lab:'<span class="r hl">ALPHA</span>'},
+    {dpad:true},
+    {id:'MODE',main:'MODE',cls:'sys',lab:'<span class="s">SETUP</span>'},
+    {id:'ON',main:'ON',cls:'sys',lab:'<span class="k">ON</span>'}
+  ]},
+  {type:'f',cells:[
+    {id:'CALC',main:'CALC',lab:'<span class="s">SOLVE</span><span class="s">=</span>'},
+    {id:'INTEG',main:'∫<span class="box"></span>',lab:'<span class="s">d/dx</span>'},
+    null,
+    null,
+    {id:'xi',main:'x<sup>-1</sup>',lab:'<span class="s">x!</span>'},
+    {id:'logbox',main:'log<span class="box"></span>',lab:'<span class="s">Σ</span>'}
+  ]},
+  {type:'f',cells:[
+    {id:'frac',main:'<span class="fg"><span class="fn">▭</span><span class="fd">▭</span></span>',lab:'<span class="s xs">a b/c⇔d/c</span>'},
+    {id:'sqrt',main:'√<span class="box"></span>',lab:'<span class="s">³√▭</span>'},
+    {id:'x2',main:'x<sup>2</sup>',lab:'<span class="s">x³</span> <span class="n hl">DEC</span>'},
+    {id:'xpow',main:'x<span class="box"></span>',lab:'<span class="s">ˣ√</span> <span class="n hl">HEX</span>'},
+    {id:'log',main:'log',lab:'<span class="s">10<sup>▭</sup></span> <span class="n hl">BIN</span>'},
+    {id:'ln',main:'ln',lab:'<span class="s">e<sup>▭</sup></span> <span class="n hl">OCT</span>'}
+  ]},
+  {type:'f',cells:[
+    {id:'neg',main:'(−)',lab:'<span class="s">∡</span> <span class="r">A</span>'},
+    {id:'dms',main:'°′″',lab:'<span class="s">←</span> <span class="r">B</span>'},
+    {id:'hyp',main:'hyp',lab:'<span class="s">Abs</span> <span class="r">C</span>'},
+    {id:'sin',main:'sin',lab:'<span class="s">sin<sup>-1</sup></span> <span class="r">D</span>'},
+    {id:'cos',main:'cos',lab:'<span class="s">cos<sup>-1</sup></span> <span class="r">E</span>'},
+    {id:'tan',main:'tan',lab:'<span class="s">tan<sup>-1</sup></span> <span class="r">F</span>'}
+  ]},
+  {type:'f',cells:[
+    {id:'RCL',main:'RCL',lab:'<span class="s">STO</span>'},
+    {id:'ENG',main:'ENG',lab:'<span class="s">←</span> <span class="r">i</span>'},
+    {id:'LP',main:'(',lab:'<span class="s">%</span> <span class="r">X</span>'},
+    {id:'RP',main:')',lab:'<span class="s">,</span> <span class="r">Y</span>'},
+    {id:'SD',main:'S⇔D',lab:'<span class="s xs">a b/c⇔d/c</span>'},
+    {id:'MP',main:'M+',lab:'<span class="s">M−</span> <span class="r">M</span>'}
+  ]},
+  {type:'n5',cells:[
+    {id:'d7',main:'7',cls:'num',lab:'<span class="s">CONST</span>'},
+    {id:'d8',main:'8',cls:'num',lab:'<span class="s">CONV</span>'},
+    {id:'d9',main:'9',cls:'num',lab:'<span class="s">CLR</span>'},
+    {id:'DEL',main:'DEL',cls:'orange',lab:'<span class="s">INS</span>'},
+    {id:'AC',main:'AC',cls:'orange',lab:'<span class="s">OFF</span>'}
+  ]},
+  {type:'n5',cells:[
+    {id:'d4',main:'4',cls:'num',lab:'<span class="s">[MATRIX]</span>'},
+    {id:'d5',main:'5',cls:'num',lab:'<span class="s">[VECTOR]</span>'},
+    {id:'d6',main:'6',cls:'num',lab:'<span class="s">nPr</span>'},
+    {id:'mul',main:'×',cls:'num',lab:'<span class="s">nCr</span>'},
+    {id:'div',main:'÷',cls:'num',lab:''}
+  ]},
+  {type:'n5',cells:[
+    {id:'d1',main:'1',cls:'num',lab:'<span class="s">[STAT]</span>'},
+    {id:'d2',main:'2',cls:'num',lab:'<span class="s">[CMPLX]</span>'},
+    {id:'d3',main:'3',cls:'num',lab:'<span class="s">[BASE]</span>'},
+    {id:'add',main:'+',cls:'num',lab:'<span class="s">Pol</span>'},
+    {id:'sub',main:'−',cls:'num',lab:'<span class="s">Rec</span>'}
+  ]},
+  {type:'n5',cells:[
+    {id:'d0',main:'0',cls:'num',lab:'<span class="s">Rnd</span>'},
+    {id:'dot',main:'·',cls:'num',lab:'<span class="s xs">Ran#</span> <span class="r xs">RanInt</span>'},
+    {id:'e10',main:'×10<sup>x</sup>',cls:'num',lab:'<span class="s">π</span> <span class="r">e</span>'},
+    {id:'ans',main:'Ans',cls:'num',lab:'<span class="s">DRG▶</span>'},
+    {id:'EQ',main:'=',cls:'num',lab:''}
+  ]}
+];
+
+function buildKeys(){
+  var keys=$('#keys');
+  keys.innerHTML='';
+  ROWS.forEach(function(row){
+    var r=el('div','row'+(row.type==='n5'?' n5':''));
+    row.cells.forEach(function(c){
+      if(!c){ r.appendChild(el('div','cell empty')); return; }
+      if(c.dpad){
+        var cell=el('div','dpadCell');
+        var pad=el('div','pad');
+        pad.innerHTML='<span class="rl">REPLAY</span>'+
+          '<button data-k="UP" aria-label="위">▲</button>'+
+          '<button data-k="LEFT" aria-label="왼쪽">◀</button>'+
+          '<button data-k="RIGHT" aria-label="오른쪽">▶</button>'+
+          '<button data-k="DOWN" aria-label="아래">▼</button>';
+        // grid areas
+        pad.querySelector('[data-k="UP"]').className='u arrow';
+        pad.querySelector('[data-k="LEFT"]').className='l arrow';
+        pad.querySelector('[data-k="RIGHT"]').className='r arrow';
+        pad.querySelector('[data-k="DOWN"]').className='d arrow';
+        cell.appendChild(pad);
+        r.appendChild(cell);
+        return;
+      }
+      var cell2=el('div','cell');
+      var lab=el('div','lab',c.lab||'');
+      var b=el('button','key'+(c.cls?' '+c.cls:''),c.main);
+      b.setAttribute('data-k',c.id);
+      b.setAttribute('aria-label',c.id);
+      cell2.appendChild(lab);
+      cell2.appendChild(b);
+      r.appendChild(cell2);
+    });
+    keys.appendChild(r);
+  });
+}
+
+/* ---------------- events ---------------- */
+document.addEventListener('click',function(ev){
+  var t=ev.target.closest('[data-k]');
+  if(!t) return;
+  ev.preventDefault();
+  var id=t.getAttribute('data-k');
+  if(navigator.vibrate) { try{ navigator.vibrate(6); }catch(e){} }
+  t.classList.add('press');
+  setTimeout(function(){ t.classList.remove('press'); },90);
+  press(id);
+}, false);
+
+document.addEventListener('keydown',function(e){
+  var k=e.key, id=null;
+  if(/^[0-9]$/.test(k)) id='d'+k;
+  else if(k==='.') id='dot';
+  else if(k==='+') id='add';
+  else if(k==='-') id='sub';
+  else if(k==='*') id='mul';
+  else if(k==='/') id='div';
+  else if(k==='^') id='xpow';
+  else if(k==='(') id='LP';
+  else if(k===')') id='RP';
+  else if(k==='Enter'||k==='=') id='EQ';
+  else if(k==='Backspace') id='DEL';
+  else if(k==='Escape') id='AC';
+  else if(k==='ArrowLeft') id='LEFT';
+  else if(k==='ArrowRight') id='RIGHT';
+  else if(k==='ArrowUp') id='UP';
+  else if(k==='ArrowDown') id='DOWN';
+  else if(k==='s'||k==='S') id='SHIFT';
+  else if(k==='a'||k==='A') id='ALPHA';
+  else if(k==='m'||k==='M') id='MODE';
+  if(id){ e.preventDefault(); press(id); }
+});
+
+/* ---------------- boot ---------------- */
+var INSET={top:0,bottom:0};
+
+function readEnvInset(side){
+  var p=document.createElement('div');
+  p.style.cssText='position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-'+side+':env(safe-area-inset-'+side+',0px)';
+  document.documentElement.appendChild(p);
+  var v=parseFloat(getComputedStyle(p).getPropertyValue('padding-'+side))||0;
+  p.remove();
+  return v;
+}
+
+function isStandalone(){
+  try{
+    if(window.navigator.standalone===true) return true;
+    if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches) return true;
+    if(window.matchMedia&&window.matchMedia('(display-mode: fullscreen)').matches) return true;
+  }catch(e){}
+  return false;
+}
+
+/* 교재 안 iframe(아이패드 계산기 패널)인지 */
+var IN_FRAME=(function(){ try{ return window.self!==window.top; }catch(e){ return true; } })();
+
+/* 아이폰 세로(단독 앱·브라우저)에서만 세로 여유 모드: 본체를 키워 스크롤을 허용하고 글씨를 키운다.
+   iframe·아이패드 가로에서는 기존처럼 패널에 맞춰 축소해 잘림 없이 한눈에 보이게 한다. */
+function isTallMode(){
+  if(IN_FRAME) return false;
+  return (window.innerWidth||0)<700;
+}
+function applyMode(){
+  var tall=isTallMode();
+  document.documentElement.classList.toggle('tall',tall);
+  return tall;
+}
+
+/* 안전 여백 계산.
+   iOS 단독 앱에서 상태바를 '이미 잘라낸 뷰포트'인지 화면 기하로 판별한다.
+     gap = screen.height - innerHeight  (시스템이 이미 비켜준 높이)
+   · gap < 40  : 뷰포트가 상태바까지 덮음 → 상태바·홈바가 본문 위에 겹치므로 안전 여백을 준다.
+   · gap >= 40 : iOS가 상태바(59)를 이미 제외하고 뷰포트를 내려줌 → 상단 여백은 반드시 0.
+                 여기에 59px를 또 더하면 시계 아래에 빈 띠가 생기는 '이중 여백'이 된다.
+   하단도 같은 원리로, 뷰포트가 홈 인디케이터 위까지 덮고 있을 때만 그 높이만큼 비운다. */
+function applyInsets(){
+  var top=readEnvInset('top'), bottom=readEnvInset('bottom');
+  var standalone=isStandalone();
+  var narrow=(window.innerWidth||0)<700;
+  var barH=narrow?59:24, homeH=narrow?34:20;
+  if(standalone){
+    var winH=window.innerHeight||0;
+    var full=Math.max(window.screen?window.screen.height:0, winH);
+    var gap=full-winH;
+    if(gap<40){
+      /* 뷰포트가 상태바 위로 올라가 있는 경우에만 최소 안전 여백 보장 */
+      if(top<1) top=barH;
+      if(bottom<1) bottom=homeH;
+    }else{
+      /* iOS가 이미 상태바를 제외했다 → 중복 상단 여백 금지 */
+      top=0;
+      if(gap<barH+8){
+        /* 상태바만 제외된 뷰포트: 아래는 아직 홈 인디케이터 위까지 덮고 있음 */
+        if(bottom<1) bottom=homeH;
+      }else{
+        /* 상태바·홈바 모두 제외된 뷰포트 */
+        bottom=0;
+      }
+    }
+  }
+  /* 안전 여백이 화면을 지나치게 잡아먹는 경우를 막는 상한 */
+  var h=(window.innerHeight||0);
+  if(top>h*0.25) top=Math.round(h*0.25);
+  if(bottom>h*0.2) bottom=Math.round(h*0.2);
+  INSET.top=top; INSET.bottom=bottom;
+  var rs=document.documentElement.style;
+  rs.setProperty('--sat', top+'px');
+  rs.setProperty('--sab', bottom+'px');
+}
+
+/* ---------- 키패드가 화면 밖으로 절대 넘치지 않게 하는 안전장치 ----------
+   비정상적으로 큰 글꼴/줄높이(iOS 시스템 폰트, 글자 크기 조정 등)에서도
+   라벨 높이 → 줄 간격 → 축소 순서로 양보해 마지막 줄까지 100% 화면 안에 넣는다. */
+var SPACING=[{labH:20,keys:4,row:6},{labH:18,keys:3,row:5},{labH:16,keys:3,row:4},{labH:14,keys:2,row:3}];
+function setSpacing(i){
+  var dev=document.getElementById('device'), p=SPACING[i];
+  if(!dev||!p) return;
+  dev.style.setProperty('--labH', p.labH+'px');
+  dev.style.setProperty('--keysGap', p.keys+'px');
+  dev.style.setProperty('--rowGap', p.row+'px');
+  dev.style.setProperty('--n5Gap', p.row+'px');
+}
+function keypadOverflow(){
+  var calc=document.getElementById('calc'), keys=document.getElementById('keys');
+  if(!calc||!keys) return 0;
+  var o=Math.max(calc.scrollHeight-calc.clientHeight, keys.scrollHeight-keys.clientHeight);
+  /* 마지막 줄 바닥이 키패드 영역 바닥을 넘었는지도 직접 확인 */
+  var rows=keys.querySelectorAll('.row');
+  var last=rows[rows.length-1];
+  if(last){
+    var lb=last.getBoundingClientRect().bottom, kb=keys.getBoundingClientRect().bottom;
+    if(lb-kb>o) o=lb-kb;
+  }
+  return o;
+}
+function guardKeypad(baseScale){
+  var dev=document.getElementById('device'), stage=document.getElementById('stage');
+  if(!dev||!stage) return;
+  var i=0;
+  setSpacing(0);
+  while(keypadOverflow()>1 && i<SPACING.length-1){ setSpacing(++i); }
+  dev.style.transform='';
+  var cs=getComputedStyle(stage);
+  var availH=stage.clientHeight-(parseFloat(cs.paddingTop)||0)-(parseFloat(cs.paddingBottom)||0);
+  var need=dev.offsetHeight||0;
+  var s=baseScale;
+  if(availH>0 && need>availH+0.5) s=Math.min(s, availH/need);
+  if(!(s>0)) s=1;
+  dev.style.transform = s<0.999 ? 'scale('+s+')' : '';
+}
+
+function fit(){
+  var stage=document.getElementById('stage');
+  var dev=document.getElementById('device');
+  var cs=getComputedStyle(stage);
+  var padT=parseFloat(cs.paddingTop)||0, padB=parseFloat(cs.paddingBottom)||0;
+  var padL=parseFloat(cs.paddingLeft)||0, padR=parseFloat(cs.paddingRight)||0;
+  var w=stage.clientWidth-padL-padR;
+  var h=stage.clientHeight-padT-padB;
+  if(!(w>0)) w=(window.innerWidth||393)-padL-padR;
+  if(!(h>0)) h=(window.innerHeight||748)-padT-padB;
+  var tall=document.documentElement.classList.contains('tall');
+  if(tall){
+    /* 세로 모드: 높이는 CSS가 맡는다 — 무대(늘어남)가 남긴 높이를 본체가 그대로 받고
+       #calc{flex:1} → #keys 그리드가 남은 높이를 정확히 나눠 갖는다.
+       JS가 px 높이를 직접 정하면 iOS가 안전 여백을 늦게 적용할 때 그만큼 밀려 잘린다. */
+    dev.style.height='';
+    var sT=Math.min(1, w/393);
+    guardKeypad(sT);
+    return;
+  }
+  dev.style.height='';
+  var s2=Math.min(w/393, h/748, 440/393);
+  if(!(s2>0)) s2=1;
+  dev.style.transform='scale('+s2+')';
+}
+
+loadSettings();
+applyMode();
+buildKeys();
+render();
+applyInsets();
+fit();
+window.addEventListener('resize',function(){ applyMode(); applyInsets(); fit(); });
+window.addEventListener('orientationchange',function(){ setTimeout(function(){ applyMode(); applyInsets(); fit(); },180); });
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',function(){ applyMode(); applyInsets(); fit(); });
+}
+window.addEventListener('pageshow',function(){ applyMode(); applyInsets(); fit(); });
+/* iOS는 첫 페인트 뒤에 상태바·홈바 여백을 늦게 확정한다. 레이아웃이 한 프레임 더 그려진 뒤
+   한 번 더 맞춰 어떤 순서로 값이 들어와도 마지막 줄이 잘리지 않게 한다. */
+window.addEventListener('load',function(){ applyMode(); applyInsets(); fit();
+  requestAnimationFrame(function(){ applyMode(); applyInsets(); fit();
+    setTimeout(function(){ applyMode(); applyInsets(); fit(); },300); }); });
+
+// expose a tiny hook for automated checks
+window.__calc={
+  state:S,
+  press:press,
+  evalTokens:function(toks){ return evaluate(toks); },
+  tok:function(k,s){ return {k:k,s:s}; }
+};
+})();
+</script>
+</body>
+</html>
